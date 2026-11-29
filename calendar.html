@@ -13,8 +13,14 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
-  nav { display: flex; gap: 18px; padding: 16px 0 4px; font-size: 14px; }
-  nav a { color: var(--muted); text-decoration: none; } nav a.on { color: var(--text); font-weight: 600; }
+  .topnav { display: flex; gap: 8px; padding: 16px 0 4px; font-size: 14px; }
+  .topnav a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; font-weight: 500;
+    cursor: pointer; transition: background .15s, border-color .15s; }
+  .topnav a:hover { background: #1b2230; border-color: #3a4554; }
+  .topnav a:focus-visible { outline: 2px solid #4f93f0; outline-offset: 2px; }
+  .topnav a.on { background: #4f93f0; border-color: #4f93f0; color: #fff; font-weight: 600; cursor: default; }
+  .topnav a:not(.on)::after { content: "→"; color: var(--muted); font-size: 13px; }
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 8px 0 16px; }
   h1 { font-size: 20px; margin: 0; } h1 span { color: var(--muted); font-weight: 400; }
   #status { color: var(--muted); font: 13px var(--mono); }
@@ -59,7 +65,7 @@
 </head>
 <body>
 <div class="wrap">
-  <nav><a href="/">Levels</a><a class="on" href="/calendar.html">Calendar &amp; bias</a></nav>
+  <nav class="topnav"><a href="/">Levels</a><a class="on" href="/calendar.html" aria-current="page">Calendar &amp; bias</a></nav>
   <header>
     <h1>NQ bias <span>from price levels and this week's US data</span></h1>
     <div id="status">Loading…</div>

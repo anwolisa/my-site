@@ -81,8 +81,14 @@
   .lv-legend i.dash { height: 0; border-top: 2px dashed #e6e9ee; border-radius: 0; }
   .lv-legend .sep { width: 1px; height: 12px; background: #232b36; }
   .chart-wrap { border-top: 1px solid var(--line); padding-top: 14px; }
-  .topnav { display: flex; gap: 18px; max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; font-size: 14px; }
-  .topnav a { color: var(--muted); text-decoration: none; } .topnav a.on { color: var(--text); font-weight: 600; }
+  .topnav { display: flex; gap: 8px; max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; font-size: 14px; }
+  .topnav a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; font-weight: 500;
+    cursor: pointer; transition: background .15s, border-color .15s; }
+  .topnav a:hover { background: #1b2230; border-color: #3a4554; }
+  .topnav a:focus-visible { outline: 2px solid #4f93f0; outline-offset: 2px; }
+  .topnav a.on { background: #4f93f0; border-color: #4f93f0; color: #fff; font-weight: 600; cursor: default; }
+  .topnav a:not(.on)::after { content: "→"; color: var(--muted); font-size: 13px; }
   .today-call { display: flex; align-items: center; gap: 16px; background: var(--panel); border: 1px solid var(--line);
     border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; color: var(--text); text-decoration: none; }
   .today-call:empty { display: none; }
@@ -98,7 +104,7 @@
 </style>
 </head>
 <body>
-<nav class="topnav"><a class="on" href="/">Levels</a><a href="/calendar.html">Calendar &amp; bias</a></nav>
+<nav class="topnav"><a class="on" href="/" aria-current="page">Levels</a><a href="/calendar.html">Calendar &amp; bias</a></nav>
 <header>
   <h1>Levels <span>NQ · ES · GC vs prior day, week, month</span></h1>
   <div id="status">Loading…</div>
