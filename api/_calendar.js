@@ -26,6 +26,11 @@ const SPECS = [
   { key: "core_durables", match: /^core durable goods orders m\/m/i, label: "Durable Goods ex Transportation (MoM)", series: "ADXTNO", calc: "pct_mom", dir: -1, weight: 0.5, group: "Growth" },
   { key: "durables_ex_def", match: /^durable goods.*ex.?defen[cs]e/i, label: "Durable Goods ex Defense (MoM)", series: "ADXDNO", calc: "pct_mom", dir: -1, weight: 0.25, group: "Growth", extraOf: "durables" },
   { key: "capex", match: /^(non.?defen[cs]e|core) capital goods/i, label: "Non-Defense Capital Goods ex Aircraft (MoM)", series: "NEWORDER", calc: "pct_mom", dir: -1, weight: 0.5, group: "Growth", extraOf: "durables" },
+  { key: "adp", match: /^adp non-?farm employment change/i, label: "ADP Non-Farm Employment Change", series: "ADPMNUSNERSA", calc: "diff", scale: 1 / 1000, suffix: "K", dir: -1, weight: 1, group: "Jobs" },
+  { key: "nfp", match: /^non-?farm employment change/i, label: "Non-Farm Payrolls", series: "PAYEMS", calc: "diff", scale: 1, suffix: "K", dir: -1, weight: 2, group: "Jobs" },
+  { key: "unrate", match: /^unemployment rate/i, label: "Unemployment Rate", series: "UNRATE", calc: "level", scale: 1, suffix: "%", dir: +1, weight: 1, group: "Jobs" },
+  { key: "ahe", match: /^average hourly earnings m\/m/i, label: "Average Hourly Earnings (MoM)", series: "CES0500000003", calc: "pct_mom", dir: -1, weight: 2, group: "Jobs" },
+  { key: "jolts", match: /^jolts job openings/i, label: "JOLTS Job Openings", series: "JTSJOL", calc: "level", scale: 1 / 1000, suffix: "M", dir: -1, weight: 0.5, group: "Jobs" },
   { key: "claims", match: /^unemployment claims/i, label: "Initial Jobless Claims", series: "ICSA", calc: "level", scale: 1 / 1000, suffix: "K", dir: +1, weight: 0.5, group: "Jobs" },
   { key: "new_home", match: /^new home sales/i, label: "New Home Sales", series: "HSN1F", calc: "level", scale: 1, suffix: "K", dir: -1, weight: 0.5, group: "Housing" },
 ];
@@ -78,11 +83,11 @@ const DESCRIPTIONS = [
   [/\bppi\b/i, "Change in prices businesses receive for their goods and services."],
   [/gdp price index/i, "Inflation across the whole economy, from the GDP report."],
   [/gdp/i, "How fast the US economy grew last quarter, annualized and after inflation."],
+  [/^adp/i, "Payroll firm ADP's estimate of private-sector jobs added last month. A preview of Friday's jobs report."],
   [/non-?farm (employment|payrolls)/i, "Number of jobs added last month, outside farming. The biggest monthly jobs number."],
   [/unemployment rate/i, "Share of people looking for work who can't find a job."],
   [/average hourly earnings/i, "Change in average pay per hour. Fast wage growth can feed inflation."],
   [/unemployment claims|jobless claims/i, "New unemployment filings last week. A quick read on layoffs."],
-  [/adp/i, "Private payroll firm ADP's estimate of jobs added."],
   [/jolts|job openings/i, "Number of open jobs. Shows how much demand there is for workers."],
   [/federal funds rate|fomc statement/i, "The Fed's interest-rate decision and its statement on the economy."],
   [/fomc press conference/i, "The Fed chair explains the rate decision and answers questions."],
@@ -109,10 +114,16 @@ function describe(title) {
   return hit ? hit[1] : "";
 }
 
+// Releases always shown as high impact, whatever the feed rates them.
+const ALWAYS_HIGH = [/^adp non-?farm employment change/i];
+
 // Merge FF events with spec rows (including extras not in FF) for US releases.
 function buildRows(ffEvents) {
-  // High-impact (red) and medium-impact (orange) US releases.
-  const us = ffEvents.filter((e) => e.country === "USD" && (e.impact === "High" || e.impact === "Medium"));
+  // High-impact (red) and medium-impact (orange) US releases. Some market movers are rated
+  // Low by the feed but treated as High here.
+  const us = ffEvents
+    .map((e) => (e.country === "USD" && ALWAYS_HIGH.some((re) => re.test(e.title)) ? { ...e, impact: "High" } : e))
+    .filter((e) => e.country === "USD" && (e.impact === "High" || e.impact === "Medium"));
   const rows = [];
   const seen = new Set();
   for (const e of us) {
