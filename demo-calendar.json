@@ -36,6 +36,10 @@
    "verdict": "neutral",
    "reasons": [
     {
+     "text": "10-year yield up 11 bp over 5 sessions (5.08%)",
+     "effect": -1
+    },
+    {
      "text": "NQ is above the high of the prior week",
      "effect": 2
     },
@@ -96,7 +100,8 @@
    "effect": -3,
    "group": "Inflation",
    "scored": true,
-   "desc": "Monthly change in prices people pay, excluding food and energy. The Fed's preferred inflation gauge."
+   "desc": "Monthly change in prices people pay, excluding food and energy. The Fed's preferred inflation gauge.",
+   "source": "BEA"
   },
   {
    "title": "GDP (QoQ, annualized)",
@@ -110,7 +115,8 @@
    "effect": -1,
    "group": "Growth",
    "scored": true,
-   "desc": "How fast the US economy grew last quarter, annualized and after inflation."
+   "desc": "How fast the US economy grew last quarter, annualized and after inflation.",
+   "source": "BEA"
   }
  ],
  "notes": [],
@@ -196,5 +202,24 @@
    }
   ],
   "reportDate": "2026-11-24"
+ },
+ "yields": {
+  "ten": {
+   "yield": 5.08,
+   "change": {
+    "day": 2,
+    "week": 11,
+    "month": 27
+   }
+  },
+  "two": {
+   "yield": 4.83,
+   "date": "2026-12-02",
+   "change": {
+    "day": 3,
+    "week": 6,
+    "month": 14
+   }
+  }
  }
 }

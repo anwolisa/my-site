@@ -4,6 +4,8 @@ const C = require("./_calendar");
 const { computeLevels } = require("./_levels");
 const { fetchChart } = require("./_yahoo");
 const COT = require("./_cot");
+const FAST = require("./_fast");
+const Y = require("./_yields");
 
 async function getJson(url, fetchImpl) {
   const res = await fetchImpl(url, { headers: { "User-Agent": "Mozilla/5.0 (my-site calendar)" } });
@@ -51,7 +53,15 @@ async function build({ fetchImpl = fetch, fredKey = process.env.FRED_API_KEY, no
   } else {
     notes.push("Actual results need a free FRED API key (set FRED_API_KEY in Vercel).");
   }
-  const finished = rows.map((r) => C.finishRow(r, fred, now));
+  // Faster actuals straight from BLS/BEA, only for releases out in the last 4 hours that FRED hasn't posted yet.
+  let fast = {};
+  const pendingKeys = rows.filter((r) => {
+    if (!r.spec || !FAST.FAST[r.spec.key] || !fred?.[r.spec.series]) return false;
+    const due = Date.parse(r.date), lu = fred[r.spec.series].lastUpdated;
+    return now >= due && now - due < 4 * 3600e3 && !(lu && lu >= due);
+  }).map((r) => r.spec.key);
+  if (pendingKeys.length) fast = await FAST.fetchFast(pendingKeys, { fetchImpl, now, notes });
+  const finished = rows.map((r) => C.finishRow(r, fred, now, fast[r.spec?.key]));
 
   let levels = null;
   try { levels = computeLevels(await fetchChart("NQ=F", fetchImpl)); }
@@ -63,11 +73,15 @@ async function build({ fetchImpl = fetch, fredKey = process.env.FRED_API_KEY, no
   catch (e) { notes.push(`CFTC: ${e.message}`); }
   const cotPts = COT.cotReasons(cot?.markets.find((m) => m.id === "NQ" && m.groups.length));
 
+  // Treasury yields.
+  const yields = await Y.fetchYields({ fetchImpl, fredKey, notes });
+
   return {
     generatedAt: new Date(now).toISOString(),
     nqPrice: levels?.price ?? null,
-    calls: C.buildCalls(finished, levels, now, cotPts),
+    calls: C.buildCalls(finished, levels, now, cotPts, Y.yieldReasons(yields.ten)),
     cot,
+    yields,
     events: finished,
     notes,
   };

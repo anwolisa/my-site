@@ -66,6 +66,8 @@
   .yr-wrap { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; }
   .cot-note { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
   .cot-pts { font-size: 12px; font-weight: 600; margin-left: 6px; }
+  table.yields { min-width: 560px; }
+  .src { display: block; font: 10px var(--mono); color: var(--muted); font-weight: 400; margin-top: 2px; }
   footer { color: var(--muted); font-size: 12px; padding: 24px 0 36px; }
   @media (max-width: 760px) {
     .calls { grid-template-columns: 1fr; }
@@ -78,7 +80,7 @@
 <div class="wrap">
   <nav class="topnav"><a href="/">Levels</a><a class="on" href="/calendar.html" aria-current="page">Calendar &amp; bias</a></nav>
   <header>
-    <h1>NQ bias <span>from price levels, US data and CFTC positioning</span></h1>
+    <h1>NQ bias <span>from price levels, US data, Treasury yields and CFTC positioning</span></h1>
     <div id="status">Loading…</div>
   </header>
 
@@ -87,6 +89,11 @@
 
   <h2>High- and medium-impact US releases: today and next</h2>
   <div class="tbl-wrap"><table id="tbl"></table></div>
+
+  <h2>Treasury yields</h2>
+  <div class="tbl-wrap"><table id="yields" class="yields"></table></div>
+  <p class="cot-note">Rising yields make future tech earnings worth less today, so a meaningful rise in the 10-year counts bearish for NQ and a fall bullish.
+    The 10-year is live; the 2-year is the official Treasury close from the last business day, shown for context.</p>
 
   <h2>Futures positioning <span class="sub" id="cotDate"></span></h2>
   <div class="tbl-wrap"><table id="cot" class="cot"></table></div>
@@ -101,6 +108,8 @@
       strong numbers point to higher rates, which hurt tech. So hotter inflation, stronger growth, spending and housing count as <span class="neg">bearish</span>,
       and higher jobless claims count as <span class="pos">bullish</span>. Only high-impact (red) and medium-impact (orange) releases are shown and scored; ADP employment is always treated as high impact.
       Weights: core PCE MoM 3, payrolls 2, hourly earnings 2, headline PCE MoM 2, core PCE YoY 2, ADP 1, unemployment rate 1 (higher counts as bullish), spending 1, GDP 1, GDP price index 1, everything else 0.5. Releases matching their forecast score 0.</p>
+    <p><b>Treasury yields.</b> The 10-year yield's move counts −1 when it rises and +1 when it falls, if the move is big enough:
+      5 bp or more since yesterday's close for the day call, 10 bp over 5 sessions for the week call, 20 bp over 21 sessions for the month call.</p>
     <p><b>Positioning (CFTC).</b> For NQ only. Asset managers adding to their net long last week adds +1 to the week call, cutting it −1.
       Their 4-week change adds ±1 to the month call. Leveraged funds at the most long of their past year (90+) count −1 on the month call as a crowded trade,
       and at the most short (10 or below) +1.</p>
@@ -109,7 +118,7 @@
 
   <footer>
     This is a rules-based bias for information only, not trading or investment advice.
-    Forecasts: Forex Factory. Actuals: FRED (St. Louis Fed), usually within minutes of release. Positioning: CFTC Commitments of Traders. NQ price: Yahoo Finance, may be delayed.
+    Forecasts: Forex Factory. Actuals: BLS and BEA at release time where available, otherwise FRED (St. Louis Fed). 10-year yield: CBOE via Yahoo; 2-year: U.S. Treasury via FRED. Positioning: CFTC Commitments of Traders. NQ price: Yahoo Finance, may be delayed.
     Refreshes every 60 seconds.
   </footer>
 </div>
@@ -134,6 +143,18 @@ function callCard(c) {
     </div></div>`;
 }
 
+
+
+function renderYields(y) {
+  const el = document.getElementById("yields");
+  if (!y || (!y.ten && !y.two)) { el.innerHTML = `<tr><td>Yield data unavailable right now.</td></tr>`; return; }
+  const bp = (n, t) => n == null ? "—" : `<span class="${n > 0 ? "neg" : n < 0 ? "pos" : ""}" title="${t}">${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)} bp</span>`;
+  const row = (name, d, when) => d ? `<tr><td>${name}<span class="src">${when}</span></td><td class="n"><b>${d.yield.toFixed(2)}%</b></td>
+    <td class="n">${bp(d.change.day)}</td><td class="n">${bp(d.change.week)}</td><td class="n">${bp(d.change.month)}</td></tr>` : "";
+  el.innerHTML = `<tr><th>Yield</th><th class="n">Now</th><th class="n">1 day</th><th class="n">5 days</th><th class="n">21 days</th></tr>`
+    + row("10-year · in bias", y.ten, "Live (CBOE via Yahoo)")
+    + row("2-year", y.two, y.two ? `Treasury close, ${y.two.date}` : "");
+}
 
 function renderCot(cot) {
   const el = document.getElementById("cot");
@@ -175,12 +196,13 @@ function render(d) {
       <td><span class="imp ${e.impact}"></span>${esc(e.title)}</td>
       <td class="desc">${esc(e.desc) || "—"}</td>
       <td class="n">${esc(e.forecast) || "—"}</td><td class="n">${esc(e.previous) || "—"}</td>
-      <td class="n"><b>${esc(e.actual) || "—"}</b></td><td>${eff}</td></tr>`;
+      <td class="n"><b>${esc(e.actual) || "—"}</b>${e.actual && e.source ? `<span class="src">via ${esc(e.source)}</span>` : ""}</td><td>${eff}</td></tr>`;
   }
   if (!shown.some((e) => etDay(e.date) === today)) html += `<tr class="day today"><td colspan="7">Today · no high- or medium-impact US releases</td></tr>`;
   if (!nextDay) html += `<tr class="dim"><td colspan="7">The next trading day's releases appear once next week's schedule is published (Sunday evening).</td></tr>`;
   document.getElementById("tbl").innerHTML = html;
   renderCot(d.cot);
+  renderYields(d.yields);
   document.getElementById("status").textContent = `Updated ${new Date(d.generatedAt).toLocaleTimeString()}`;
 }
 

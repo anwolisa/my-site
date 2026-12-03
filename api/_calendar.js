@@ -136,16 +136,33 @@ function buildRows(ffEvents) {
 }
 
 // Decide what each row's actual is, and score it.
-function finishRow(row, fred, now) {
-  const out = { ...row, actual: "", surprise: null, effect: 0 };
+// Quarterly series, where a later estimate revises the same quarter.
+const QUARTERLY = new Set(["A191RL1Q225SBEA", "GDPCTPI", "DPCCRV1Q225SBEA"]);
+
+// fast: optional { source, obs:[{date,value}] } straight from BLS/BEA for this row's spec.
+function finishRow(row, fred, now, fast = null) {
+  const out = { ...row, actual: "", surprise: null, effect: 0, source: null };
   delete out.spec;
   const spec = row.spec;
   out.group = spec?.group || "Other";
   out.scored = !!(spec && spec.weight);
   if (!spec || !fred || !fred[spec.series]) return out;
-  const { lastUpdated, obs } = fred[spec.series];
+  let { lastUpdated, obs } = fred[spec.series];
   const due = Date.parse(row.date);
-  const released = now >= due && lastUpdated && lastUpdated >= due;
+  let released = now >= due && lastUpdated && lastUpdated >= due;
+  if (released) out.source = "FRED";
+  // Agency data is out before FRED's copy: use it when it has a newer period than FRED,
+  // or (for a revised quarter) the same period with a changed value.
+  if (!released && now >= due && fast?.obs?.length && obs?.[0]?.date) {
+    const a = fast.obs[0], fredDate = String(obs[0].date).slice(0, 10), fredVal = parseFloat(obs[0].value);
+    const newer = a.date > fredDate;
+    const revised = QUARTERLY.has(spec.series) && a.date === fredDate && Math.abs(a.value - fredVal) > 1e-9;
+    if (newer || revised) {
+      obs = fast.obs.map((o) => ({ date: o.date, value: String(o.value) }));
+      released = true;
+      out.source = fast.source;
+    }
+  }
   const f0 = parseNum(row.forecast);
   const sfx = f0?.suffix || spec.suffix || (spec.calc === "level" ? "" : "%");
   const dec0 = f0 ? f0.decimals : 1;
@@ -204,13 +221,13 @@ function etDay(d) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
-function buildCalls(rows, levels, now, cot = { week: [], month: [] }) {
+function buildCalls(rows, levels, now, cot = { week: [], month: [] }, yields = { day: [], week: [], month: [] }) {
   const today = etDay(new Date(now));
   const todayRows = rows.filter((r) => etDay(new Date(r.date)) === today);
   return {
-    day: makeCall("Today", "day", levels, todayRows),
-    week: makeCall("This week", "week", levels, rows, cot.week),
-    month: makeCall("This month", "month", levels, [], cot.month),
+    day: makeCall("Today", "day", levels, todayRows, yields.day),
+    week: makeCall("This week", "week", levels, rows, [...yields.week, ...cot.week]),
+    month: makeCall("This month", "month", levels, [], [...yields.month, ...cot.month]),
   };
 }
 
