@@ -55,6 +55,17 @@
   .eff.pos { background: var(--up-soft); } .eff.neg { background: var(--down-soft); } .eff.flat { color: var(--muted); }
   .rules { color: var(--muted); font-size: 13px; line-height: 1.6; }
   .rules b { color: var(--text); font-weight: 600; }
+  h2 .sub { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 13px; }
+  table.cot { min-width: 720px; }
+  .cot td.grp { white-space: normal; min-width: 220px; }
+  .cot td.grp small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .cot tr.mkt td { background: #0f141b; font-weight: 700; }
+  .cot tr.mkt td span { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .yr { position: relative; width: 140px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--down-soft), var(--up-soft)); }
+  .yr i { position: absolute; top: -4px; width: 4px; height: 16px; border-radius: 2px; background: var(--text); transform: translateX(-2px); }
+  .yr-wrap { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; }
+  .cot-note { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
+  .cot-pts { font-size: 12px; font-weight: 600; margin-left: 6px; }
   footer { color: var(--muted); font-size: 12px; padding: 24px 0 36px; }
   @media (max-width: 760px) {
     .calls { grid-template-columns: 1fr; }
@@ -67,7 +78,7 @@
 <div class="wrap">
   <nav class="topnav"><a href="/">Levels</a><a class="on" href="/calendar.html" aria-current="page">Calendar &amp; bias</a></nav>
   <header>
-    <h1>NQ bias <span>from price levels and this week's US data</span></h1>
+    <h1>NQ bias <span>from price levels, US data and CFTC positioning</span></h1>
     <div id="status">Loading…</div>
   </header>
 
@@ -77,6 +88,11 @@
   <h2>High- and medium-impact US releases: today and next</h2>
   <div class="tbl-wrap"><table id="tbl"></table></div>
 
+  <h2>Futures positioning <span class="sub" id="cotDate"></span></h2>
+  <div class="tbl-wrap"><table id="cot" class="cot"></table></div>
+  <p class="cot-note">From the CFTC's weekly Commitments of Traders report: positions as of Tuesday, published Friday at 3:30 pm ET.
+    Net = long contracts minus short. The year range shows where today's net sits between the group's most short (left) and most long (right) of the past year.</p>
+
   <h2>How the call is made</h2>
   <div class="rules">
     <p><b>Price position.</b> NQ above the prior period's high scores +2, above its midpoint +1, below its midpoint −1, below its low −2.
@@ -85,12 +101,15 @@
       strong numbers point to higher rates, which hurt tech. So hotter inflation, stronger growth, spending and housing count as <span class="neg">bearish</span>,
       and higher jobless claims count as <span class="pos">bullish</span>. Only high-impact (red) and medium-impact (orange) releases are shown and scored; ADP employment is always treated as high impact.
       Weights: core PCE MoM 3, payrolls 2, hourly earnings 2, headline PCE MoM 2, core PCE YoY 2, ADP 1, unemployment rate 1 (higher counts as bullish), spending 1, GDP 1, GDP price index 1, everything else 0.5. Releases matching their forecast score 0.</p>
+    <p><b>Positioning (CFTC).</b> For NQ only. Asset managers adding to their net long last week adds +1 to the week call, cutting it −1.
+      Their 4-week change adds ±1 to the month call. Leveraged funds at the most long of their past year (90+) count −1 on the month call as a crowded trade,
+      and at the most short (10 or below) +1.</p>
     <p><b>The call.</b> A total of +1 or more is bullish, −1 or less is bearish, anything in between is neutral (no clear edge).</p>
   </div>
 
   <footer>
     This is a rules-based bias for information only, not trading or investment advice.
-    Forecasts: Forex Factory. Actuals: FRED (St. Louis Fed), usually within minutes of release. NQ price: Yahoo Finance, may be delayed.
+    Forecasts: Forex Factory. Actuals: FRED (St. Louis Fed), usually within minutes of release. Positioning: CFTC Commitments of Traders. NQ price: Yahoo Finance, may be delayed.
     Refreshes every 60 seconds.
   </footer>
 </div>
@@ -113,6 +132,27 @@ function callCard(c) {
       <div class="score">Score ${signedPts(c.score)}${c.pending ? ` · ${c.pending} release${c.pending > 1 ? "s" : ""} pending` : ""}</div>
       <ul class="why">${why}</ul>
     </div></div>`;
+}
+
+
+function renderCot(cot) {
+  const el = document.getElementById("cot");
+  if (!cot || !cot.markets) { el.innerHTML = `<tr><td>Positioning data unavailable right now.</td></tr>`; return; }
+  const k = (n) => n == null ? "—" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("en-US")}`;
+  const cls = (n) => n > 0 ? "pos" : n < 0 ? "neg" : "";
+  let h = `<tr><th>Group</th><th class="n">Net</th><th class="n">1-week change</th><th class="n">4-week change</th><th>Year range</th></tr>`;
+  for (const m of cot.markets) {
+    h += `<tr class="mkt"><td colspan="5">${esc(m.id)}<span>${esc(m.name)}</span></td></tr>`;
+    if (m.error || !m.groups.length) { h += `<tr><td colspan="5" class="dim">Couldn't load: ${esc(m.error || "no data")}</td></tr>`; continue; }
+    for (const g of m.groups) {
+      const tag = m.id === "NQ" && g.scores ? `<span class="cot-pts" title="Feeds the NQ bias">• in bias</span>` : "";
+      h += `<tr><td class="grp">${esc(g.label)}${tag}${g.about ? `<small>${esc(g.about)}</small>` : ""}</td>
+        <td class="n">${k(g.net)}</td><td class="n ${cls(g.change1w)}">${k(g.change1w)}</td><td class="n ${cls(g.change4w)}">${k(g.change4w)}</td>
+        <td><div class="yr-wrap"><div class="yr"><i style="left:${g.index52w}%"></i></div>${g.index52w}</div></td></tr>`;
+    }
+  }
+  el.innerHTML = h;
+  document.getElementById("cotDate").textContent = cot.reportDate ? `· CFTC report for ${new Date(cot.reportDate + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : "";
 }
 
 function render(d) {
@@ -140,6 +180,7 @@ function render(d) {
   if (!shown.some((e) => etDay(e.date) === today)) html += `<tr class="day today"><td colspan="7">Today · no high- or medium-impact US releases</td></tr>`;
   if (!nextDay) html += `<tr class="dim"><td colspan="7">The next trading day's releases appear once next week's schedule is published (Sunday evening).</td></tr>`;
   document.getElementById("tbl").innerHTML = html;
+  renderCot(d.cot);
   document.getElementById("status").textContent = `Updated ${new Date(d.generatedAt).toLocaleTimeString()}`;
 }
 

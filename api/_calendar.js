@@ -178,7 +178,7 @@ function verdict(score) {
 }
 
 // One call (day/week/month) from price position plus data surprises.
-function makeCall(label, levelPeriod, levels, rows) {
+function makeCall(label, levelPeriod, levels, rows, extra = []) {
   const reasons = [];
   let score = 0;
   const p = levels?.[levelPeriod];
@@ -192,6 +192,10 @@ function makeCall(label, levelPeriod, levels, rows) {
     score += r.effect;
     reasons.push({ text: `${r.title} ${r.surprise === "above" ? "above" : "below"} forecast (${r.actual} vs ${r.forecast})`, effect: r.effect });
   }
+  for (const x of extra) {
+    score += x.effect;
+    reasons.push(x);
+  }
   const pending = rows.filter((r) => r.scored && r.forecast && !r.actual && Date.parse(r.date) > Date.now() - 6 * 3600e3).length;
   return { label, score, verdict: verdict(score), reasons, pending };
 }
@@ -200,13 +204,13 @@ function etDay(d) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
-function buildCalls(rows, levels, now) {
+function buildCalls(rows, levels, now, cot = { week: [], month: [] }) {
   const today = etDay(new Date(now));
   const todayRows = rows.filter((r) => etDay(new Date(r.date)) === today);
   return {
     day: makeCall("Today", "day", levels, todayRows),
-    week: makeCall("This week", "week", levels, rows),
-    month: makeCall("This month", "month", levels, []),
+    week: makeCall("This week", "week", levels, rows, cot.week),
+    month: makeCall("This month", "month", levels, [], cot.month),
   };
 }
 

@@ -54,6 +54,10 @@
     {
      "text": "Initial Jobless Claims above forecast (215K vs 201K)",
      "effect": 0.5
+    },
+    {
+     "text": "Asset managers added to NQ longs last week (+0.5K net, CFTC)",
+     "effect": 1
     }
    ],
    "pending": 1
@@ -66,6 +70,14 @@
     {
      "text": "NQ is above the high of the prior month",
      "effect": 2
+    },
+    {
+     "text": "Asset managers' NQ net position up over 4 weeks (+2.0K, CFTC)",
+     "effect": 1
+    },
+    {
+     "text": "Leveraged funds near their most long in a year (index 100): crowded",
+     "effect": -1
     }
    ],
    "pending": 0
@@ -101,5 +113,88 @@
    "desc": "How fast the US economy grew last quarter, annualized and after inflation."
   }
  ],
- "notes": []
+ "notes": [],
+ "cot": {
+  "markets": [
+   {
+    "id": "NQ",
+    "name": "Nasdaq 100 E-mini",
+    "groups": [
+     {
+      "key": "am",
+      "label": "Asset managers",
+      "about": "Pension funds, insurers and mutual funds. Slow money that tends to follow the longer trend.",
+      "date": "2026-11-24",
+      "net": 86470,
+      "change1w": 500,
+      "change4w": 2000,
+      "index52w": 100,
+      "weeks": 53,
+      "scores": "trend"
+     },
+     {
+      "key": "lf",
+      "label": "Leveraged funds",
+      "about": "Hedge funds and CTAs. Fast money: extreme positioning often comes before a reversal.",
+      "date": "2026-11-24",
+      "net": 30000,
+      "change1w": 300,
+      "change4w": 1200,
+      "index52w": 100,
+      "weeks": 53,
+      "scores": "crowding"
+     }
+    ]
+   },
+   {
+    "id": "ES",
+    "name": "S&P 500 E-mini",
+    "groups": [
+     {
+      "key": "am",
+      "label": "Asset managers",
+      "about": "",
+      "date": "2026-11-24",
+      "net": 86470,
+      "change1w": 500,
+      "change4w": 2000,
+      "index52w": 100,
+      "weeks": 53,
+      "scores": null
+     },
+     {
+      "key": "lf",
+      "label": "Leveraged funds",
+      "about": "",
+      "date": "2026-11-24",
+      "net": 30000,
+      "change1w": 300,
+      "change4w": 1200,
+      "index52w": 100,
+      "weeks": 53,
+      "scores": null
+     }
+    ]
+   },
+   {
+    "id": "GC",
+    "name": "Gold",
+    "groups": [
+     {
+      "key": "mm",
+      "label": "Managed money",
+      "about": "Hedge funds and CTAs trading gold.",
+      "date": "2026-11-24",
+      "net": 101411,
+      "change1w": -100,
+      "change4w": -400,
+      "index52w": 0,
+      "weeks": 53,
+      "scores": null
+     }
+    ]
+   }
+  ],
+  "reportDate": "2026-11-24"
+ }
 }

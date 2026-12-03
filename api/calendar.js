@@ -3,6 +3,7 @@
 const C = require("./_calendar");
 const { computeLevels } = require("./_levels");
 const { fetchChart } = require("./_yahoo");
+const COT = require("./_cot");
 
 async function getJson(url, fetchImpl) {
   const res = await fetchImpl(url, { headers: { "User-Agent": "Mozilla/5.0 (my-site calendar)" } });
@@ -56,10 +57,17 @@ async function build({ fetchImpl = fetch, fredKey = process.env.FRED_API_KEY, no
   try { levels = computeLevels(await fetchChart("NQ=F", fetchImpl)); }
   catch (e) { notes.push(`NQ price: ${e.message}`); }
 
+  // CFTC positioning (weekly).
+  let cot = null;
+  try { cot = await COT.fetchCot(fetchImpl, now); }
+  catch (e) { notes.push(`CFTC: ${e.message}`); }
+  const cotPts = COT.cotReasons(cot?.markets.find((m) => m.id === "NQ" && m.groups.length));
+
   return {
     generatedAt: new Date(now).toISOString(),
     nqPrice: levels?.price ?? null,
-    calls: C.buildCalls(finished, levels, now),
+    calls: C.buildCalls(finished, levels, now, cotPts),
+    cot,
     events: finished,
     notes,
   };
