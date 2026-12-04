@@ -179,7 +179,11 @@ function renderCot(cot) {
 
 function render(d) {
   document.getElementById("calls").innerHTML = ["day", "week", "month"].map((k) => callCard(d.calls[k])).join("");
-  document.getElementById("notes").textContent = (d.notes || []).join(" ");
+  // Notes: show a short, friendly line; technical detail goes in a tooltip.
+  const notes = (d.notes || []).map((n) => (typeof n === "string" ? { text: "Some data is temporarily unavailable and will fill in on its own.", detail: n } : n));
+  const seen = new Set();
+  document.getElementById("notes").innerHTML = notes.filter((n) => !seen.has(n.text) && seen.add(n.text))
+    .map((n) => `<span title="${esc(notes.filter((m) => m.text === n.text).map((m) => m.detail).join(" · "))}">${esc(n.text)}</span>`).join(" ");
   const today = etDay(Date.now());
   // Show only today and the next day that has releases (skips holidays and weekends).
   const nextDay = d.events.map((e) => etDay(e.date)).filter((x) => x > today).sort()[0];

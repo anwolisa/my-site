@@ -13,13 +13,28 @@ async function getJson(url, fetchImpl) {
   return res.json();
 }
 
-async function fredSeries(id, key, fetchImpl) {
+// FRED results kept while this server instance stays warm, so a busy page doesn't hammer FRED
+// (it blocks heavy callers with HTTP 403/429). A series is refreshed every 15 minutes, or every
+// minute while one of its releases is out and FRED hasn't posted it yet.
+const fredMemo = new Map(); // id -> { at, data }
+
+async function fredSeries(id, key, fetchImpl, { now = Date.now(), urgent = false } = {}) {
+  const hit = fredMemo.get(id);
+  const ttl = urgent ? 60e3 : 15 * 60e3;
+  if (hit && now - hit.at < ttl) return hit.data;
   const q = `series_id=${id}&api_key=${key}&file_type=json`;
-  const [info, obs] = await Promise.all([
-    getJson(`${C.FRED}/series?${q}`, fetchImpl),
-    getJson(`${C.FRED}/series/observations?${q}&sort_order=desc&limit=14`, fetchImpl),
-  ]);
-  return { lastUpdated: C.parseFredTime(info.seriess?.[0]?.last_updated), obs: obs.observations || [] };
+  try {
+    const [info, obs] = await Promise.all([
+      getJson(`${C.FRED}/series?${q}`, fetchImpl),
+      getJson(`${C.FRED}/series/observations?${q}&sort_order=desc&limit=14`, fetchImpl),
+    ]);
+    const data = { lastUpdated: C.parseFredTime(info.seriess?.[0]?.last_updated), obs: obs.observations || [] };
+    fredMemo.set(id, { at: now, data });
+    return data;
+  } catch (e) {
+    if (hit) return hit.data; // FRED refused: keep using the last good copy
+    throw e;
+  }
 }
 
 // Last good copy of the weekly feed, kept while this server instance stays warm.
@@ -46,10 +61,14 @@ async function build({ fetchImpl = fetch, fredKey = process.env.FRED_API_KEY, no
   if (fredKey) {
     fred = {};
     const ids = [...new Set(rows.filter((r) => r.spec).map((r) => r.spec.series))];
+    // Urgent = a release for this series came out in the last 3 hours.
+    const urgentIds = new Set(rows.filter((r) => r.spec && now >= Date.parse(r.date) && now - Date.parse(r.date) < 3 * 3600e3).map((r) => r.spec.series));
+    const failed = [];
     await Promise.all(ids.map(async (id) => {
-      try { fred[id] = await fredSeries(id, fredKey, fetchImpl); }
-      catch (e) { notes.push(`FRED ${id}: ${e.message}`); }
+      try { fred[id] = await fredSeries(id, fredKey, fetchImpl, { now, urgent: urgentIds.has(id) }); }
+      catch (e) { failed.push(`${id} (${e.message.replace(/^.*returned /, "")})`); }
     }));
+    if (failed.length) notes.push({ text: "FRED is busy right now, so some previous values and actual results may be missing. They'll fill in on their own.", detail: `FRED: ${failed.join(", ")}` });
   } else {
     notes.push("Actual results need a free FRED API key (set FRED_API_KEY in Vercel).");
   }

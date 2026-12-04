@@ -39,6 +39,8 @@ function yieldReasons(ten) {
   return out;
 }
 
+let twoMemo = { at: 0, data: null };
+
 async function fetchYields({ fetchImpl = fetch, fredKey = process.env.FRED_API_KEY, notes = [] } = {}) {
   let ten = null, two = null;
   await Promise.all([
@@ -48,11 +50,14 @@ async function fetchYields({ fetchImpl = fetch, fredKey = process.env.FRED_API_K
     })(),
     (async () => {
       if (!fredKey) return;
+      // The 2-year changes once a day: refresh it at most hourly.
+      if (twoMemo.data && Date.now() - twoMemo.at < 3600e3) { two = twoMemo.data; return; }
       try {
         const r = await fetchImpl(`https://api.stlouisfed.org/fred/series/observations?series_id=DGS2&api_key=${fredKey}&file_type=json&sort_order=desc&limit=30`);
         if (!r.ok) throw new Error(`FRED returned ${r.status}`);
         two = twoYear((await r.json()).observations || []);
-      } catch (e) { notes.push(`2-year yield: ${e.message}`); }
+        if (two) twoMemo = { at: Date.now(), data: two };
+      } catch (e) { two = twoMemo.data; }
     })(),
   ]);
   return { ten, two };
