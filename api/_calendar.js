@@ -9,30 +9,31 @@ const FRED = "https://api.stlouisfed.org/fred";
 
 // How each release is scored for NQ while the Fed is fighting inflation
 // ("good news for the economy is bad news for rates-sensitive tech").
-// dir = what a number ABOVE forecast does to NQ: -1 bearish, +1 bullish. weight = importance.
+// dir = what a number ABOVE forecast does to NQ: -1 bearish, +1 bullish.
+// weight: 1 = counts (every factor is +1, 0 or -1), 0 = shown but not scored.
 // calc: how the actual is built from FRED: pct_mom, pct_yoy, direct (already a %), level, diff.
 const SPECS = [
-  { key: "core_pce_mom", match: /^core pce price index m\/m/i, label: "Core PCE Price Index (MoM)", series: "PCEPILFE", calc: "pct_mom", dir: -1, weight: 3, group: "Inflation" },
-  { key: "core_pce_yoy", match: /^core pce price index y\/y/i, label: "Core PCE Price Index (YoY)", series: "PCEPILFE", calc: "pct_yoy", dir: -1, weight: 2, group: "Inflation", extraOf: "core_pce_mom" },
-  { key: "pce_mom", match: /^pce price index m\/m/i, label: "PCE Price Index (MoM)", series: "PCEPI", calc: "pct_mom", dir: -1, weight: 2, group: "Inflation", extraOf: "core_pce_mom" },
+  { key: "core_pce_mom", match: /^core pce price index m\/m/i, label: "Core PCE Price Index (MoM)", series: "PCEPILFE", calc: "pct_mom", dir: -1, weight: 1, group: "Inflation" },
+  { key: "core_pce_yoy", match: /^core pce price index y\/y/i, label: "Core PCE Price Index (YoY)", series: "PCEPILFE", calc: "pct_yoy", dir: -1, weight: 1, group: "Inflation", extraOf: "core_pce_mom" },
+  { key: "pce_mom", match: /^pce price index m\/m/i, label: "PCE Price Index (MoM)", series: "PCEPI", calc: "pct_mom", dir: -1, weight: 1, group: "Inflation", extraOf: "core_pce_mom" },
   { key: "pce_yoy", match: /^pce price index y\/y/i, label: "PCE Price Index (YoY)", series: "PCEPI", calc: "pct_yoy", dir: -1, weight: 1, group: "Inflation", extraOf: "core_pce_mom" },
-  { key: "income", match: /^personal income m\/m/i, label: "Personal Income (MoM)", series: "PI", calc: "pct_mom", dir: -1, weight: 0.5, group: "Consumer" },
+  { key: "income", match: /^personal income m\/m/i, label: "Personal Income (MoM)", series: "PI", calc: "pct_mom", dir: -1, weight: 1, group: "Consumer" },
   { key: "spending", match: /^personal spending m\/m/i, label: "Personal Spending (MoM)", series: "PCE", calc: "pct_mom", dir: -1, weight: 1, group: "Consumer" },
-  { key: "real_pce", match: /^real personal (consumption|spending)/i, label: "Real Personal Consumption (MoM)", series: "PCEC96", calc: "pct_mom", dir: -1, weight: 0.5, group: "Consumer", extraOf: "core_pce_mom" },
+  { key: "real_pce", match: /^real personal (consumption|spending)/i, label: "Real Personal Consumption (MoM)", series: "PCEC96", calc: "pct_mom", dir: -1, weight: 1, group: "Consumer", extraOf: "core_pce_mom" },
   { key: "gdp", match: /^(advance|prelim|final) gdp q\/q/i, label: "GDP (QoQ, annualized)", series: "A191RL1Q225SBEA", calc: "direct", dir: -1, weight: 1, group: "Growth" },
   { key: "gdp_price", match: /^(advance|prelim|final) gdp price index q\/q/i, label: "GDP Price Index (QoQ)", series: "GDPCTPI", calc: "pct_qoq_ann", dir: -1, weight: 1, group: "Inflation" },
   { key: "gdp_core_pce", match: /^(advance|prelim|final) core pce prices? q\/q/i, label: "Core PCE Prices (QoQ, from GDP)", series: "DPCCRV1Q225SBEA", calc: "direct", dir: -1, weight: 1, group: "Inflation", extraOf: "gdp" },
-  { key: "durables", match: /^durable goods orders m\/m/i, label: "Durable Goods Orders (MoM)", series: "DGORDER", calc: "pct_mom", dir: -1, weight: 0.5, group: "Growth" },
-  { key: "core_durables", match: /^core durable goods orders m\/m/i, label: "Durable Goods ex Transportation (MoM)", series: "ADXTNO", calc: "pct_mom", dir: -1, weight: 0.5, group: "Growth" },
-  { key: "durables_ex_def", match: /^durable goods.*ex.?defen[cs]e/i, label: "Durable Goods ex Defense (MoM)", series: "ADXDNO", calc: "pct_mom", dir: -1, weight: 0.25, group: "Growth", extraOf: "durables" },
-  { key: "capex", match: /^(non.?defen[cs]e|core) capital goods/i, label: "Non-Defense Capital Goods ex Aircraft (MoM)", series: "NEWORDER", calc: "pct_mom", dir: -1, weight: 0.5, group: "Growth", extraOf: "durables" },
+  { key: "durables", match: /^durable goods orders m\/m/i, label: "Durable Goods Orders (MoM)", series: "DGORDER", calc: "pct_mom", dir: -1, weight: 1, group: "Growth" },
+  { key: "core_durables", match: /^core durable goods orders m\/m/i, label: "Durable Goods ex Transportation (MoM)", series: "ADXTNO", calc: "pct_mom", dir: -1, weight: 1, group: "Growth" },
+  { key: "durables_ex_def", match: /^durable goods.*ex.?defen[cs]e/i, label: "Durable Goods ex Defense (MoM)", series: "ADXDNO", calc: "pct_mom", dir: -1, weight: 1, group: "Growth", extraOf: "durables" },
+  { key: "capex", match: /^(non.?defen[cs]e|core) capital goods/i, label: "Non-Defense Capital Goods ex Aircraft (MoM)", series: "NEWORDER", calc: "pct_mom", dir: -1, weight: 1, group: "Growth", extraOf: "durables" },
   { key: "adp", match: /^adp non-?farm employment change/i, label: "ADP Non-Farm Employment Change", series: "ADPMNUSNERSA", calc: "diff", scale: 1 / 1000, suffix: "K", dir: -1, weight: 1, group: "Jobs" },
-  { key: "nfp", match: /^non-?farm employment change/i, label: "Non-Farm Payrolls", series: "PAYEMS", calc: "diff", scale: 1, suffix: "K", dir: -1, weight: 2, group: "Jobs" },
+  { key: "nfp", match: /^non-?farm employment change/i, label: "Non-Farm Payrolls", series: "PAYEMS", calc: "diff", scale: 1, suffix: "K", dir: -1, weight: 1, group: "Jobs" },
   { key: "unrate", match: /^unemployment rate/i, label: "Unemployment Rate", series: "UNRATE", calc: "level", scale: 1, suffix: "%", dir: +1, weight: 1, group: "Jobs" },
-  { key: "ahe", match: /^average hourly earnings m\/m/i, label: "Average Hourly Earnings (MoM)", series: "CES0500000003", calc: "pct_mom", dir: -1, weight: 2, group: "Jobs" },
-  { key: "jolts", match: /^jolts job openings/i, label: "JOLTS Job Openings", series: "JTSJOL", calc: "level", scale: 1 / 1000, suffix: "M", dir: -1, weight: 0.5, group: "Jobs" },
-  { key: "claims", match: /^unemployment claims/i, label: "Initial Jobless Claims", series: "ICSA", calc: "level", scale: 1 / 1000, suffix: "K", dir: +1, weight: 0.5, group: "Jobs" },
-  { key: "new_home", match: /^new home sales/i, label: "New Home Sales", series: "HSN1F", calc: "level", scale: 1, suffix: "K", dir: -1, weight: 0.5, group: "Housing" },
+  { key: "ahe", match: /^average hourly earnings m\/m/i, label: "Average Hourly Earnings (MoM)", series: "CES0500000003", calc: "pct_mom", dir: -1, weight: 1, group: "Jobs" },
+  { key: "jolts", match: /^jolts job openings/i, label: "JOLTS Job Openings", series: "JTSJOL", calc: "level", scale: 1 / 1000, suffix: "M", dir: -1, weight: 1, group: "Jobs" },
+  { key: "claims", match: /^unemployment claims/i, label: "Initial Jobless Claims", series: "ICSA", calc: "level", scale: 1 / 1000, suffix: "K", dir: +1, weight: 1, group: "Jobs" },
+  { key: "new_home", match: /^new home sales/i, label: "New Home Sales", series: "HSN1F", calc: "level", scale: 1, suffix: "K", dir: -1, weight: 1, group: "Housing" },
 ];
 
 // Parse "0.3%", "201K", "-19B", "2.0M" → number in the string's own unit, plus formatting hints.
@@ -181,11 +182,11 @@ function finishRow(row, fred, now, fast = null) {
   if (!f) return out;
   const diff = parseFloat(a.toFixed(decimals)) - f.value;
   out.surprise = diff > 0 ? "above" : diff < 0 ? "below" : "inline";
-  out.effect = Math.sign(diff) * spec.dir * spec.weight;
+  out.effect = spec.weight ? Math.sign(diff) * spec.dir : 0; // +1, 0 or -1
   return out;
 }
 
-const ZONE_SCORE = { "above-high": 2, "upper-half": 1, "lower-half": -1, "below-low": -2 };
+const ZONE_SCORE = { "above-high": 1, "upper-half": 1, "lower-half": -1, "below-low": -1 };
 const ZONE_TEXT = { "above-high": "above the high", "upper-half": "above the midpoint", "lower-half": "below the midpoint", "below-low": "below the low" };
 
 function verdict(score) {

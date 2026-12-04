@@ -102,16 +102,17 @@
 
   <h2>How the call is made</h2>
   <div class="rules">
-    <p><b>Price position.</b> NQ above the prior period's high scores +2, above its midpoint +1, below its midpoint −1, below its low −2.
+    <p><b>Every factor counts +1, 0 or −1.</b> The call adds them up.</p>
+    <p><b>Price position.</b> NQ above the prior period's midpoint scores +1, below it −1.
       The day call uses the prior day, the week call the prior week, the month call the prior month.</p>
-    <p><b>Data surprises.</b> Each release that beats or misses its forecast adds points to the day and week calls. While the Fed is fighting inflation,
+    <p><b>Data surprises.</b> Releases count toward the day and week calls. While the Fed is fighting inflation,
       strong numbers point to higher rates, which hurt tech. So hotter inflation, stronger growth, spending and housing count as <span class="neg">bearish</span>,
       and higher jobless claims count as <span class="pos">bullish</span>. Only high-impact (red) and medium-impact (orange) releases are shown and scored; ADP employment is always treated as high impact.
-      Weights: core PCE MoM 3, payrolls 2, hourly earnings 2, headline PCE MoM 2, core PCE YoY 2, ADP 1, unemployment rate 1 (higher counts as bullish), spending 1, GDP 1, GDP price index 1, everything else 0.5. Releases matching their forecast score 0.</p>
+      Each release that beats or misses its forecast counts +1 or −1 by that rule; one that matches its forecast counts 0.</p>
     <p><b>Treasury yields.</b> The 10-year yield's move counts −1 when it rises and +1 when it falls, if the move is big enough:
       5 bp or more since yesterday's close for the day call, 10 bp over 5 sessions for the week call, 20 bp over 21 sessions for the month call.</p>
-    <p><b>Positioning (CFTC).</b> For NQ only. Asset managers adding to their net long last week adds +1 to the week call, cutting it −1.
-      Their 4-week change adds ±1 to the month call. Leveraged funds at the most long of their past year (90+) count −1 on the month call as a crowded trade,
+    <p><b>Positioning (CFTC).</b> For NQ only. Asset managers adding to their net long last week counts +1 on the week call, cutting it −1.
+      Their 4-week change counts +1 or −1 on the month call. Leveraged funds at the most long of their past year (90+) count −1 on the month call as a crowded trade,
       and at the most short (10 or below) +1.</p>
     <p><b>The call.</b> A total of +1 or more is bullish, −1 or less is bearish, anything in between is neutral (no clear edge).</p>
   </div>
